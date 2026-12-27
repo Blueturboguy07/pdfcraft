@@ -227,7 +227,8 @@ const SIGN: &[&str] = &[
 ];
 const WINDOW: &[&str] = &["view.next_tab", "view.previous_tab"];
 // publik's build has no Discord item (help.discord is not a command here).
-const HELP: &[&str] = &["help.shortcuts", SEP, "help.app_page", "help.github", "help.website", SEP, "help.check_updates", SEP, "help.about"];
+const HELP: &[&str] =
+    &["help.report_bug", SEP, "help.shortcuts", SEP, "help.app_page", "help.github", "help.website", SEP, "help.check_updates", SEP, "help.about"];
 
 /// A registry shortcut as a craft-keymap chord: `command` is ⌘ (Ctrl elsewhere) and `mac_ctrl`
 /// the Control key on macOS. `None` for a key craft-keymap doesn't name.
@@ -475,6 +476,12 @@ impl PdfCraftApp {
         let enabled_id = |id: &str| commands::command(id).is_some_and(|s| self.command_enabled(s));
         let index = param_index(command);
         let text = ctx.text_edit_focused() && matches!(command.id.as_str(), "edit.undo" | "edit.redo" | "edit.copy" | CUT | PASTE | SELECT_ALL);
+        // While the page "Report a Bug" covers the app, only the rows for its text stay.
+        #[cfg(not(target_arch = "wasm32"))]
+        if craft_publik::report::is_open() {
+            let enabled = matches!(command.id.as_str(), "edit.copy" | CUT | PASTE | SELECT_ALL);
+            return ItemState { enabled, checked: None };
+        }
         let enabled = text
             || match command.id.as_str() {
                 NO_RECENT => false,

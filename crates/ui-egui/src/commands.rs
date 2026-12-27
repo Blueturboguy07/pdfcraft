@@ -249,6 +249,11 @@ impl PdfCraftApp {
             "optimize.reduce" => self.reduce_file_size(),
             "help.shortcuts" => self.dialog = Some(Dialog::Shortcuts),
             "help.about" => self.dialog = Some(Dialog::About),
+            // publik's page, drawn over the app. The web build has no such page.
+            #[cfg(not(target_arch = "wasm32"))]
+            "help.report_bug" => craft_publik::report::open(),
+            #[cfg(target_arch = "wasm32")]
+            "help.report_bug" => self.open_url("https://github.com/Blueturboguy07/pdfcraft/issues"),
             "help.check_updates" => self.check_for_updates(),
             _ => return None,
         }

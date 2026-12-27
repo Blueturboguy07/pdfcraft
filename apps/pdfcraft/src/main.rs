@@ -64,7 +64,8 @@ impl eframe::App for App {
         eframe::App::save(&mut self.0, storage);
     }
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
-        eframe::App::logic(&mut self.0, ctx, frame);
+        // PdfCraft reads its shortcuts here: the page "Report a Bug" keeps its keys to itself.
+        craft_publik::report::behind(ctx, || eframe::App::logic(&mut self.0, ctx, frame));
     }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         // Sign in with publik comes first: the gate draws itself until the person is signed in

@@ -89,6 +89,11 @@ impl PdfCraftApp {
         if let Some(native) = self.native_menu.as_mut() {
             native.raw_input(raw);
         }
+        // Menu clicks for the text of the page "Report a Bug": `logic` cannot give the page input.
+        #[cfg(not(target_arch = "wasm32"))]
+        if craft_publik::report::is_open() {
+            raw.events.append(&mut self.menu_input);
+        }
     }
 }
 

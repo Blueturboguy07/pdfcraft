@@ -69,9 +69,10 @@ pub fn tab_strip(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                     app.active = None;
                     app.combine_tab.focused = false;
                 }
-                // Reserve the three icon buttons and their three gaps outside the scrolling tabs
-                // (publik's build has no Discord button).
-                let controls_width = 3.0 * button + 12.0 + window_controls::width(&controls.right);
+                // Reserve the four icon buttons and their four gaps outside the scrolling tabs
+                // (publik's build has no Discord button; the web build has no bug button).
+                let icons = if cfg!(target_arch = "wasm32") { 3.0 } else { 4.0 };
+                let controls_width = icons * (button + 4.0) + window_controls::width(&controls.right);
                 // Open stays in sight after the tabs: its icon, text and padding, and the gaps around it.
                 let open_width = ui.fonts_mut(|f| f.layout_no_wrap(tl!("Open").into(), theme::medium(13.0), t.text).size().x) + 38.0 + 12.0;
                 let mut tabs_width = (ui.available_width() - controls_width - open_width).max(0.0);
@@ -285,6 +286,8 @@ pub fn tab_strip(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                         });
                         ui.add_space(window_controls::SIDE_GAP - 4.0);
                     }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    craft_publik::report::button(ui, button);
                     if icons::button(ui, "settings", button, false, tl!("Preferences")).clicked() {
                         app.execute("app.preferences");
                     }

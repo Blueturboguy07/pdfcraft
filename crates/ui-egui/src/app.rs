@@ -366,7 +366,11 @@ impl PdfCraftApp {
     /// Notify with an error's own text. Engine and OS messages are not translated: matching their
     /// English wording would break silently whenever it changes.
     pub fn notify_error(&mut self, error: impl std::fmt::Display) {
-        self.notify(error.to_string());
+        let error = error.to_string();
+        // For the lines "Also sent" of a bug report. Paths and file names are taken out there.
+        #[cfg(not(target_arch = "wasm32"))]
+        craft_publik::report::message(&error);
+        self.notify(error);
     }
 
     /// Notify with a `{name}`-style template in the UI language (placeholders filled once).
@@ -600,7 +604,11 @@ impl eframe::App for PdfCraftApp {
         let deferred = std::mem::take(&mut self.deferred_commands);
         self.native_menu_clicks(ctx);
         // The keys a menu click stands for (⌘C, Delete…), before anything reads this frame's keys.
-        if !self.menu_input.is_empty() {
+        #[cfg(not(target_arch = "wasm32"))]
+        let page_open = craft_publik::report::is_open();
+        #[cfg(target_arch = "wasm32")]
+        let page_open = false;
+        if !page_open && !self.menu_input.is_empty() {
             let events = std::mem::take(&mut self.menu_input);
             ctx.input_mut(|i| i.events.extend(events));
         }
@@ -642,6 +650,11 @@ impl eframe::App for PdfCraftApp {
         #[cfg(not(target_arch = "wasm32"))]
         self.process_picked();
         // Last, after everything that can open or answer the "save changes?" question.
+        // Quitting or closing with unsaved work: the question must be seen. The page's text stays.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.close_request.is_some() {
+            craft_publik::report::close();
+        }
         self.attend_save_prompt(ctx);
         self.sync_native_menu(ctx);
         self.sync_titles(ctx);
@@ -690,6 +703,17 @@ impl eframe::App for PdfCraftApp {
             }
             return;
         }
+        // For the lines "Also sent" of a bug report: a fixed name, never a document's.
+        #[cfg(not(target_arch = "wasm32"))]
+        craft_publik::report::page(if self.ocr_verify.open {
+            "OCR Verify"
+        } else if self.combine_showing() {
+            "Combine files"
+        } else if self.active.is_some() {
+            "Document"
+        } else {
+            "Home"
+        });
         self.sync_window_frame(&ctx);
         if self.draws_window_frame() {
             window_controls::resize_edges(&ctx);
